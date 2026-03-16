@@ -1,66 +1,74 @@
-from flask import Flask, render_template, request
+from flask import Flask, render_template, request, redirect, url_for
+# Importamos la función de conexión que creaste en la carpeta Conexion
+from Conexion.conexion import obtener_conexion
 
 app = Flask(__name__)
 
-# ====== Datos de ejemplo (puedes reemplazar por tu base de datos) ======
-PRODUCTOS = [
-    {"id": 1, "nombre": "iPhone 14", "categoria": "celulares", "precio": 999.0, "stock": 0},
-    {"id": 2, "nombre": "Samsung Galaxy S23", "categoria": "celulares", "precio": 879.0, "stock": 5},
-    {"id": 3, "nombre": "Acer Aspire 5", "categoria": "laptops", "precio": 569.0, "stock": 3},
-    {"id": 4, "nombre": "HP ProBook 430", "categoria": "laptops", "precio": 589.0, "stock": 0},
-    {"id": 5, "nombre": "Sony WH-CH520", "categoria": "audifonos", "precio": 49.9, "stock": 12},
-]
-# ======================================================================
-
-
+# --- RUTA: INICIO (Punto 4: Consultar) ---
 @app.route("/")
 def index():
-    """Página de inicio con algunos destacados."""
-    destacados = PRODUCTOS[:4]
-    return render_template(
-        "index.html",
-        productos_destacados=destacados,
-        active_page="home"
-    )
+    conexion = obtener_conexion()
+    with conexion.cursor() as cursor:
+        # Traemos solo 4 productos para la sección de destacados
+        cursor.execute("SELECT * FROM productos LIMIT 4")
+        destacados = cursor.fetchall()
+    conexion.close()
+    return render_template("index.html", productos_destacados=destacados, active_page="home")
 
-
+# --- RUTA: CATÁLOGO (Búsqueda) ---
 @app.route("/catalogo")
 def catalogo():
-    """Catálogo completo con búsqueda por ?q=..."""
-    q = request.args.get("q", "").strip().lower()
-    productos = PRODUCTOS
-    if q:
-        productos = [
-            p for p in productos
-            if q in p["nombre"].lower() or q in p["categoria"].lower()
-        ]
-    return render_template(
-        "catalogo.html",
-        productos=productos,
-        query=q,
-        active_page="catalogo"
-    )
+    q = request.args.get("q", "").strip()
+    conexion = obtener_conexion()
+    with conexion.cursor() as cursor:
+        if q:
+            # Buscamos en la base de datos por nombre
+            query = "SELECT * FROM productos WHERE nombre LIKE %s"
+            cursor.execute(query, ('%' + q + '%',))
+        else:
+            cursor.execute("SELECT * FROM productos")
+        productos = cursor.fetchall()
+    conexion.close()
+    return render_template("catalogo.html", productos=productos, query=q, active_page="catalogo")
 
+# --- RUTA: USUARIOS (Punto 4: Listar y Mostrar en HTML) ---
+@app.route("/usuarios")
+def lista_usuarios():
+    conexion = obtener_conexion()
+    with conexion.cursor() as cursor:
+        cursor.execute("SELECT id_usuario, nombre, mail, rol FROM usuarios")
+        usuarios = cursor.fetchall()
+    conexion.close()
+    return render_template("usuarios.html", usuarios=usuarios)
 
-@app.route("/stock")
-def stock():
-    """Solo productos con stock > 0."""
-    disponibles = [p for p in PRODUCTOS if p["stock"] > 0]
-    return render_template(
-        "stock.html",
-        productos=disponibles,
-        active_page="stock"
-    )
+# --- RUTA: INSERTAR USUARIO (Punto 4: Insertar) ---
+@app.route("/registrar_usuario", methods=['POST'])
+def registrar_usuario():
+    nombre = request.form['nombre']
+    mail = request.form['mail']
+    password = request.form['password'] # Aquí recibes la clave del formulario
+    
+    conexion = obtener_conexion()
+    with conexion.cursor() as cursor:
+        sql = "INSERT INTO usuarios (nombre, mail, password_hash) VALUES (%s, %s, %s)"
+        cursor.execute(sql, (nombre, mail, password))
+    conexion.commit()
+    conexion.close()
+    return redirect(url_for('lista_usuarios'))
 
+# --- RUTA: ELIMINAR (Punto 4: Eliminar) ---
+@app.route("/eliminar_usuario/<int:id>")
+def eliminar_usuario(id):
+    conexion = obtener_conexion()
+    with conexion.cursor() as cursor:
+        cursor.execute("DELETE FROM usuarios WHERE id_usuario = %s", (id,))
+    conexion.commit()
+    conexion.close()
+    return redirect(url_for('lista_usuarios'))
 
 @app.route("/about")
 def about():
-    """Página Acerca de."""
     return render_template("about.html", active_page="about")
 
-
-# Punto de entrada de la app
 if __name__ == "__main__":
-    # NOTA: debug=False para que no aparezca el debugger y el autoreload.
-    # La advertencia en rojo de "development server" es normal al usar Flask localmente.
     app.run(debug=True)

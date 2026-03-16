@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container mt-4">
+    <h2>Gestión de Usuarios</h2>
+    
+    <div class="card card-body mb-4">
+        <form action="/registrar_usuario" method="POST">
+            <div class="row">
+                <div class="col"><input type="text" name="nombre" placeholder="Nombre" class="form-control" required></div>
+                <div class="col"><input type="email" name="mail" placeholder="Correo" class="form-control" required></div>
+                <div class="col"><input type="password" name="password" placeholder="Contraseña" class="form-control" required></div>
+                <div class="col"><button class="btn btn-success w-100">Registrar</button></div>
+            </div>
+        </form>
+    </div>
+
+    <table class="table table-bordered table-striped">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Nombre</th>
+                <th>Correo</th>
+                <th>Rol</th>
+                <th>Acciones</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for usuario in usuarios %}
+            <tr>
+                <td>{{ usuario.id_usuario }}</td>
+                <td>{{ usuario.nombre }}</td>
+                <td>{{ usuario.mail }}</td>
+                <td>{{ usuario.rol }}</td>
+                <td>
+                    <a href="/eliminar_usuario/{{ usuario.id_usuario }}" class="btn btn-danger btn-sm">Eliminar</a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}
