@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Iniciar sesión · Mi Tienda{% endblock %}
+
+{% block content %}
+  <div class="form-box">
+    <h2>Iniciar Sesión</h2>
+    <form action="{{ url_for('login') }}" method="post">
+      <input type="email" name="correo" placeholder="Correo" required>
+      <input type="password" name="password" placeholder="Contraseña" required>
+      <button class="btn btn-primary w-100" type="submit">Ingresar</button>
+    </form>
+    <div class="mt-2 center">
+      <a href="{{ url_for('registro') }}">¿No tienes cuenta? Crear una nueva</a>
+    </div>
+  </div>
+{% endblock %}

@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Crear cuenta · Mi Tienda{% endblock %}
+
+{% block content %}
+  <div class="form-box">
+    <h2>Crear cuenta</h2>
+    <form action="{{ url_for('registro') }}" method="post">
+      <input type="text" name="nombre" placeholder="Nombre completo" required>
+      <input type="email" name="correo" placeholder="Correo" required>
+      <input type="password" name="password" placeholder="Contraseña" required>
+      <input type="password" name="password2" placeholder="Confirmar contraseña" required>
+      <button class="btn btn-primary w-100" type="submit">Registrarme</button>
+    </form>
+    <div class="mt-2 center">
+      <a href="{{ url_for('login') }}">¿Ya tienes cuenta? Inicia sesión</a>
+    </div>
+  </div>
+{% endblock %}
